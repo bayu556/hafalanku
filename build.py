@@ -7,4 +7,4 @@ head='<!doctype html>\n<html lang="id"><head><meta charset="utf-8"><meta name="v
 open('docs/index.html','w').write(head+src+'\n</body></html>\n')
 json.dump({'version':ver},open('docs/version.json','w'))
 json.dump({'name':'Hafalanku','short_name':'Hafalanku','start_url':'./','display':'standalone','background_color':'#fdf6de','theme_color':'#8fb8f2','icons':[{'src':f'icon-{n}.png','sizes':f'{n}x{n}','type':'image/png'} for n in (192,512)]},open('docs/manifest.json','w'))
-for f in ('icon.svg','icon-192.png','icon-512.png','sw.js'): shutil.copy('assets/'+f,'docs/'+f)
+for f in ('icon.svg','icon-192.png','icon-512.png','sw.js','privasi.html'): shutil.copy('assets/'+f,'docs/'+f)
