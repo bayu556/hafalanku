@@ -1,0 +1,233 @@
+<title>Hafalanku</title>
+<meta name="claude:search" content="Aplikasi pencatat hafalan Al-Qur'an. Catat ziyadah dan murojaah per juz dan halaman, tandai halaman lancar atau banyak salah, kelola murid, lihat grafik, unduh PDF atau Excel.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* satu kolom ponsel, kartu bergaris tebal, navigasi bawah */
+:root{--ink:#1b1b1b;--cream:#fdf6de;--paper:#fff;--blue:#8fb8f2;--pink:#f5a8d0;--orange:#ffb066;--green:#7fe0a4;--red:#ff8f7d;--lilac:#d9b8f5;--mute:#6d6a60;color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--cream);color:var(--ink);font-family:Lexend,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;padding-block:14px 110px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;margin:0;font-weight:800;overflow-wrap:anywhere}h2{font-size:17px;margin:6px 0 0;font-weight:800}
+p{margin:0}
+.box{background:var(--paper);border:2.5px solid var(--ink);border-radius:20px;box-shadow:3px 4px 0 var(--ink);padding:14px;min-width:0}
+.hero{background:var(--blue)}.hero.other{background:var(--orange)}
+.big{font-size:30px;font-weight:800}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:10px}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{border:2.5px solid var(--ink);border-radius:99px;background:var(--paper);padding:10px 14px;font-weight:600;box-shadow:2px 3px 0 var(--ink);cursor:pointer}
+button:active{transform:translate(2px,3px);box-shadow:none}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
+.g{background:var(--green)}.r{background:var(--red)}.b{background:var(--blue)}.pk{background:var(--pink)}.l{background:var(--lilac)}
+.dark{background:var(--ink);color:#fff}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;min-width:0}
+select,input,textarea{width:100%;border:2.5px solid var(--ink);border-radius:14px;background:var(--paper);padding:10px;font-size:15px}
+.seg button{box-shadow:none;padding:9px 6px;font-size:13px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.small{font-size:12px;color:var(--mute)}.hero .small{color:var(--ink)}
+.juzgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.juz{border-radius:14px;padding:8px 0 6px;line-height:1.2;font-size:16px}.juz small{display:block;font-size:10px;font-weight:400}
+.pages{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pages button{border-radius:10px;padding:14px 0;box-shadow:none}
+.bar{height:14px;border:2px solid var(--ink);border-radius:99px;overflow:hidden;display:flex;background:var(--paper)}
+.bar i{display:block;height:100%}
+.chart{display:flex;gap:6px;align-items:flex-end;height:150px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;min-width:0;font-size:11px}
+.col .st{width:70%;border:2px solid var(--ink);border-radius:8px 8px 0 0;overflow:hidden;display:flex;flex-direction:column}
+.item{display:flex;gap:10px;align-items:center;border-top:2px dashed #ddd4b4;padding-top:10px}.item:first-child{border:0;padding-top:0}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}
+.item button{padding:6px 11px;font-size:12px}
+.tag{display:inline-block;border:2px solid var(--ink);border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2.5px solid var(--ink);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{flex:1;max-width:100px;border:0;box-shadow:none;background:none;padding:4px 0;font-size:11px;color:var(--mute)}
+nav button span{display:block;font-size:21px}nav button[aria-current=page]{color:var(--ink);font-weight:800;background:var(--cream)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:12px;text-align:center;z-index:9}
+.legend span{display:inline-block;width:12px;height:12px;border:2px solid var(--ink);border-radius:4px;vertical-align:-1px;margin-right:4px}
+</style>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status" hidden></div>
+<button id="update" class="g" data-a="update" style="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:16px;z-index:20" hidden>Ada pembaruan, ketuk di sini</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// Mushaf Madinah 604 halaman: halaman awal tiap juz
+const START=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582,605];
+const range=j=>[START[j-1],START[j]-1];
+const pagesOf=j=>{const[a,b]=range(j);return Array.from({length:b-a+1},(_,i)=>a+i)};
+const ST={lancar:'Lancar',salah:'Banyak salah'};
+const JN={ziyadah:'Ziyadah',murojaah:'Murojaah'};
+const KEY='hafalanku-v1';
+const VERSION='1.1';
+// Diisi saat dipasang di GitHub Pages (lihat PANDUAN.md)
+const GOOGLE_CLIENT_ID='';
+const PREVIEW=!!(window.claude&&window.claude.use);
+const span=(a,b)=>a===b?'Halaman '+a:'Halaman '+a+' sampai '+b;
+function ranges(list){const out=[];for(const n of list){const last=out[out.length-1];if(last&&n===last[1]+1)last[1]=n;else out.push([n,n])}return out.map(r=>span(...r)).join(', ')}
+const who=p=>p.kind==='saya'?'Hafalan Pribadi':(p.kind==='murid'?'Murid: ':'Teman: ')+p.name;
+const fresh=()=>({people:[{id:'saya',name:'Saya',kind:'saya',logs:[],pages:{}}]});
+let db=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.people)db=s}catch(e){}
+let view='home',pid='saya',juzOpen=null,brush='cycle',confirmId=null;
+let form={type:'murojaah',juz:30,from:582,to:582,mark:'',note:'',date:''};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const person=()=>db.people.find(p=>p.id===pid)||db.people[0];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nice=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+function save(){if(synced)autoSync();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Penyimpanan browser tidak tersedia, data akan hilang saat ditutup.')}}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function stat(p,j){const pg=pagesOf(j);const l=pg.filter(n=>p.pages[n]==='lancar').length,s=pg.filter(n=>p.pages[n]==='salah').length;return{t:pg.length,l,s}}
+function totals(p){const v=Object.values(p.pages);const juz=[];for(let j=1;j<=30;j++){const s=stat(p,j);if(s.l===s.t)juz.push(j)}return{l:v.filter(x=>x==='lancar').length,s:v.filter(x=>x==='salah').length,juz}}
+const count=l=>l.to-l.from+1;
+
+function head(){const p=person(),me=p.kind==='saya',t=totals(p);
+return `<section class="box hero ${me?'':'other'}">
+<h1>${me?'Halo, ayo cek hafalanmu!':'Catatan '+esc(p.name)}</h1>
+<p class="small">${me?'Hafalan pribadiku':(p.kind==='murid'?'Murid':'Teman')+' · terpisah dari hafalanmu'}</p>
+<p class="small" style="margin-top:12px">HALAMAN LANCAR</p>
+<p class="big">${t.l} <span style="font-size:15px">dari 604</span></p>
+<div class="bar"><i class="g" style="width:${t.l/6.04}%"></i><i class="r" style="width:${t.s/6.04}%"></i></div>
+<p class="small" style="margin-top:6px">${t.juz.length} juz lancar penuh · ${t.s} halaman banyak salah</p>
+${me?'':'<div class="row" style="margin-top:10px"><button data-a="back">Kembali ke hafalanku</button></div>'}
+</section>`}
+
+function weekly(p){const days=[];const n=new Date();for(let i=6;i>=0;i--){const d=new Date(n);d.setDate(n.getDate()-i);days.push(d)}
+const data=days.map(d=>{const k=iso(d),x=p.logs.filter(l=>l.date===k);return{d,z:x.filter(l=>l.type==='ziyadah').reduce((a,l)=>a+count(l),0),m:x.filter(l=>l.type==='murojaah').reduce((a,l)=>a+count(l),0)}});
+const max=Math.max(1,...data.map(x=>x.z+x.m));
+return `<section class="box stack"><h2>Halaman 7 hari terakhir</h2><div class="chart">${data.map(x=>{const t=x.z+x.m;return `<div class="col"><b>${t||''}</b><div class="st" style="height:${t?t/max*100:4}px">${t?`<i class="pk" style="flex:${x.z}"></i><i class="b" style="flex:${x.m}"></i>`:''}</div>${x.d.toLocaleDateString('id-ID',{weekday:'short'})}</div>`}).join('')}</div>
+<p class="small legend"><span class="pk"></span>Ziyadah &nbsp; <span class="b"></span>Murojaah</p></section>`}
+
+function logList(p,n){const l=[...p.logs].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,n);
+if(!l.length)return '<p class="small">Belum ada catatan. Ketuk Catat untuk mengisi setoran pertama.</p>';
+return l.map(x=>`<div class="item"><div><span class="tag ${x.type==='ziyadah'?'pk':'b'}">${JN[x.type]}</span> <b>Juz ${x.juz}</b><br><span class="small">${span(x.from,x.to)} (${count(x)} halaman) · ${nice(x.date)}${x.note?' · '+esc(x.note):''}</span></div>
+<button data-a="del" data-v="${x.id}" class="${confirmId===x.id?'r':''}">${confirmId===x.id?'Yakin?':'Hapus'}</button></div>`).join('')}
+
+const V={
+home(p){return head()+`<div class="row"><button class="pk" data-a="quick" data-v="ziyadah">+ Ziyadah</button><button class="b" data-a="quick" data-v="murojaah">+ Murojaah</button></div>`+weekly(p)+`<h2>Catatan terbaru</h2><section class="box stack">${logList(p,5)}</section>`},
+catat(p){const[a,b]=range(form.juz);const opts=(sel,min)=>pagesOf(form.juz).filter(n=>n>=min).map(n=>`<option value="${n}" ${n===sel?'selected':''}>Hal. ${n} (ke-${n-a+1})</option>`).join('');
+const seg=(k,list)=>`<div class="row seg">${list.map(([v,t])=>`<button type="button" data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${form[k]===v}">${t}</button>`).join('')}</div>`;
+return head()+`<h2>Catat setoran</h2><section class="box stack">
+${seg('type',[['ziyadah','Ziyadah'],['murojaah','Murojaah']])}
+<label>Juz<select id="juz">${Array.from({length:30},(_,i)=>`<option value="${i+1}" ${form.juz===i+1?'selected':''}>Juz ${i+1} (halaman ${range(i+1).join(' sampai ')})</option>`).join('')}</select></label>
+<div class="row"><label>Dari halaman<select id="from">${opts(form.from,a)}</select></label><label>Sampai halaman<select id="to">${opts(form.to,form.from)}</select></label></div>
+<p class="small">Tandai halaman ${form.from}–${form.to} (boleh dibiarkan)</p>
+${seg('mark',[['','Biarkan'],['lancar','Lancar'],['salah','Banyak salah']])}
+<label>Tanggal<input type="date" id="date" value="${form.date||iso(new Date())}"></label>
+<label>Catatan (opsional)<textarea id="note" rows="2" placeholder="misal: sering tertukar di akhir halaman">${esc(form.note)}</textarea></label>
+<button class="g" data-a="simpan">Simpan setoran</button></section>`},
+peta(p){const t=totals(p);
+if(juzOpen){const s=stat(p,juzOpen);return head()+`<div class="row"><button data-a="juz" data-v="0">‹ Semua juz</button></div><h2>Juz ${juzOpen}: ${s.l}/${s.t} halaman lancar</h2>
+<p class="small">Ketuk halaman untuk ganti tanda: kosong → lancar → banyak salah → kosong.</p>
+<section class="box"><div class="pages">${pagesOf(juzOpen).map(n=>`<button data-a="page" data-v="${n}" class="${p.pages[n]==='lancar'?'g':p.pages[n]==='salah'?'r':''}" aria-label="Halaman ${n}: ${ST[p.pages[n]]||'belum ditandai'}">${n}</button>`).join('')}</div></section>
+<div class="row"><button class="g" data-a="all" data-v="lancar">Semua lancar</button><button data-a="all" data-v="">${confirmId==='clear'?'Yakin kosongkan?':'Kosongkan'}</button></div>`}
+return head()+`<section class="box l"><b>Juz yang sudah lancar:</b> ${t.juz.length?t.juz.join(', '):'belum ada'}</section><h2>Peta 30 juz</h2>
+<p class="small legend"><span class="g"></span>Lancar penuh &nbsp;<span style="background:var(--blue)"></span>Sebagian &nbsp;<span class="r"></span>Ada yang banyak salah</p>
+<div class="juzgrid">${Array.from({length:30},(_,i)=>{const s=stat(p,i+1);return `<button class="juz ${s.s?'r':s.l===s.t?'g':s.l?'b':''}" data-a="juz" data-v="${i+1}">${i+1}<small>${s.l}/${s.t}</small></button>`}).join('')}</div>`},
+laporan(p){const bad=Object.keys(p.pages).filter(n=>p.pages[n]==='salah').map(Number);
+return head()+weekly(p)+`<section class="box stack"><h2>Progres per juz</h2>${Array.from({length:30},(_,i)=>{const s=stat(p,i+1);return `<div class="row" style="flex-wrap:nowrap;font-size:12px"><span style="flex:0 0 46px">Juz ${i+1}</span><div class="bar"><i class="g" style="width:${s.l/s.t*100}%"></i><i class="r" style="width:${s.s/s.t*100}%"></i></div><span style="flex:0 0 42px;text-align:right">${s.l}/${s.t}</span></div>`}).join('')}</section>
+<section class="box stack"><h2>Halaman perlu diulang</h2><p>${bad.length?ranges(bad):'Tidak ada halaman bertanda banyak salah.'}</p></section>
+<section class="box stack"><h2>Unduh ${esc(who(p))}</h2><p class="small">File ini hanya berisi data ${p.kind==='saya'?'hafalanmu':esc(p.name)}.</p><div class="row"><button class="r" data-a="pdf">PDF</button><button class="g" data-a="xls">Excel</button></div></section>
+<section class="box stack"><h2>Semua catatan</h2>${logList(p,999)}</section>`},
+murid(){const o=db.people.filter(x=>x.kind!=='saya');
+return `<section class="box hero other"><h1>Murid & teman</h1><p class="small">Datanya terpisah dari hafalan pribadimu.</p></section>
+<section class="box stack"><label>Nama<input id="nama" maxlength="40" placeholder="Nama murid atau teman"></label><label>Sebagai<select id="kind"><option value="murid">Murid</option><option value="teman">Teman</option></select></label><button class="g" data-a="add">Tambah</button></section>
+${o.length?o.map(x=>{const t=totals(x);return `<section class="box stack"><div><b>${esc(x.name)}</b> <span class="tag l">${x.kind}</span><p class="small">${t.l} hal. lancar · ${t.juz.length} juz · ${x.logs.length} catatan</p></div><div class="row"><button data-a="pdf" data-v="${x.id}">PDF ${esc(x.name)}</button><button data-a="xls" data-v="${x.id}">Excel ${esc(x.name)}</button></div><div class="row"><button class="b" data-a="open" data-v="${x.id}">Buka catatan</button><button data-a="rm" data-v="${x.id}" class="${confirmId===x.id?'r':''}">${confirmId===x.id?'Yakin hapus?':'Hapus'}</button></div></section>`}).join(''):'<p class="small">Belum ada murid atau teman.</p>'}
+<section class="box stack"><h2>Akun Google</h2>${PREVIEW||!GOOGLE_CLIENT_ID?'<p class="small">Belum aktif di preview. Akan aktif setelah dipasang di GitHub dan diisi Client ID Google.</p><button disabled style="opacity:.5">Hubungkan akun Google</button>':`<p class="small">${synced?'Terhubung. Perubahan disimpan otomatis ke Google Drive milikmu.':'Simpan data ke Google Drive milikmu, atau ambil dari sana di HP lain.'}</p><div class="row"><button class="b" data-a="gsave">Simpan ke Google</button><button data-a="gload">${confirmId==='gload'?'Yakin timpa data HP ini?':'Ambil dari Google'}</button></div>`}</section>
+<section class="box stack"><h2>Cadangan file</h2><p class="small">Data tersimpan di HP/browser ini. Simpan cadangan secara berkala.</p><div class="row"><button data-a="backup">Unduh cadangan</button><button data-a="restore">Pulihkan</button></div><input type="file" id="file" accept=".json" hidden></section><p class="small">Versi ${VERSION}</p>`}
+};
+
+function render(){const p=person();$('app').innerHTML=V[view](p);
+$('nav').innerHTML=[['home','🏠','Beranda'],['peta','🗺️','Peta Juz'],['catat','➕','Catat'],['laporan','📊','Laporan'],['murid','👥','Murid']].map(([k,i,t])=>`<button data-a="nav" data-v="${k}" ${view===k?'aria-current="page"':''}><span>${i}</span>${t}</button>`).join('')}
+
+// ---------- unduhan ----------
+let dl=null;const dlReady=window.claude&&window.claude.use?window.claude.use('downloads').then(d=>dl=d).catch(()=>{}):Promise.resolve();
+async function give(filename,blob){
+ try{await dlReady;
+  if(dl){await dl.save({filename,data:blob})}
+  else if(window.claude&&window.claude.use){return toast('Unduhan tidak tersedia di tampilan ini.')}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ }catch(e){toast('Unduhan dibatalkan atau gagal.')}}
+const fname=(p,ext)=>(p.kind==='saya'?'pribadi':p.kind+'-'+(p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'tanpa-nama'))+'-hafalan-'+iso(new Date())+'.'+ext;
+const juzRows=p=>Array.from({length:30},(_,i)=>{const s=stat(p,i+1);const bad=pagesOf(i+1).filter(n=>p.pages[n]==='salah');return['Juz '+(i+1),span(...range(i+1)),s.l+' dari '+s.t+' halaman',s.l===s.t?'Lancar':'Belum lancar',bad.length?ranges(bad):'Tidak ada']});
+const logRows=p=>[...p.logs].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[nice(x.date),JN[x.type],'Juz '+x.juz,span(x.from,x.to),count(x)+' halaman',x.note]);
+const H1=['Juz','Halaman juz','Sudah lancar','Status','Banyak salah'],H2=['Tanggal','Jenis','Juz','Dari - sampai','Jumlah','Catatan'];
+function pdf(p){if(!window.jspdf)return toast('Pembuat PDF belum termuat. Cek internet.');const d=new window.jspdf.jsPDF(),t=totals(p);
+ d.setFontSize(16);d.text('Laporan '+who(p),14,16);d.setFontSize(10);d.text(`Dicetak ${nice(iso(new Date()))} | ${t.l} dari 604 halaman lancar | ${t.juz.length} juz lancar penuh`,14,23);
+ const o={theme:'grid',styles:{fontSize:8},headStyles:{fillColor:[143,184,242],textColor:20}};
+ d.text('Catatan setoran',14,32);
+ d.autoTable({...o,startY:35,head:[H2],body:logRows(p)});
+ let y=d.lastAutoTable.finalY+10;if(y>260){d.addPage();y=16}
+ d.text('Ringkasan per juz',14,y);
+ d.autoTable({...o,startY:y+3,head:[H1],body:juzRows(p)});
+ give(fname(p,'pdf'),d.output('blob'))}
+function xls(p){if(!window.XLSX)return toast('Pembuat Excel belum termuat. Cek internet.');const wb=XLSX.utils.book_new();
+ const add=(n,rows,w)=>{const s=XLSX.utils.aoa_to_sheet([['Laporan '+who(p)],[],...rows]);s['!cols']=w.map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,s,n)};
+ add('Catatan setoran',[H2,...logRows(p)],[14,11,8,28,12,40]);
+ add('Per juz',[H1,...juzRows(p)],[8,28,20,14,60]);
+ add('Tanda halaman',[['Halaman','Juz','Tanda'],...Array.from({length:604},(_,i)=>{const n=i+1;return['Halaman '+n,'Juz '+START.findIndex(s=>s>n),ST[p.pages[n]]||'Belum ditandai']})],[14,8,16]);
+ give(fname(p,'xlsx'),new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+
+// ---------- akun Google (Drive, folder khusus aplikasi) ----------
+let token=null,tokenEnd=0,synced=false,syncTimer;
+const script=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.appendChild(e)});
+if(!PREVIEW&&GOOGLE_CLIENT_ID)script('https://accounts.google.com/gsi/client').catch(()=>{});
+function login(){return new Promise((ok,no)=>{if(token&&Date.now()<tokenEnd)return ok();if(!window.google)return no();
+ google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.appdata',
+  callback:r=>{if(r.error)return no();token=r.access_token;tokenEnd=Date.now()+(r.expires_in-60)*1000;ok()},error_callback:no}).requestAccessToken()})}
+async function api(url,opt={}){const r=await fetch('https://www.googleapis.com/'+url,{...opt,headers:{Authorization:'Bearer '+token,...opt.headers}});if(!r.ok)throw new Error(r.status);return r}
+async function cloudFile(){const r=await api("drive/v3/files?spaces=appDataFolder&fields=files(id)&q="+encodeURIComponent("name='hafalanku.json'"));return(await r.json()).files[0]}
+async function upload(){const f=await cloudFile();const body=JSON.stringify(db);
+ if(f)return api('upload/drive/v3/files/'+f.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});
+ const form=new FormData();form.append('metadata',new Blob([JSON.stringify({name:'hafalanku.json',parents:['appDataFolder']})],{type:'application/json'}));form.append('file',new Blob([body],{type:'application/json'}));
+ return api('upload/drive/v3/files?uploadType=multipart',{method:'POST',body:form})}
+function autoSync(){clearTimeout(syncTimer);syncTimer=setTimeout(()=>{if(Date.now()>=tokenEnd){synced=false;return toast('Sambungan Google habis. Buka menu Murid lalu ketuk Simpan ke Google.')}upload().catch(()=>toast('Gagal menyimpan ke Google. Data tetap ada di HP ini.'))},1500)}
+async function gsave(){try{await login();
+  if(!synced&&await cloudFile()&&confirmId!=='gsave'){confirmId='gsave';return toast('Sudah ada data di Google. Ketuk Simpan sekali lagi untuk menimpanya.')}
+  await upload();confirmId=null;synced=true;render();toast('Tersimpan di Google Drive')}catch(e){toast('Gagal menyimpan ke Google.')}}
+async function gload(){try{await login();const f=await cloudFile();if(!f)return toast('Belum ada data di Google.');
+  const d=await(await api('drive/v3/files/'+f.id+'?alt=media')).json();if(!valid(d))throw 0;db=d;pid='saya';synced=false;save();synced=true;render();toast('Data diambil dari Google')}catch(e){toast('Gagal mengambil data dari Google.')}}
+
+// ---------- pembaruan aplikasi ----------
+if(!PREVIEW&&location.protocol==='https:'){
+ if(navigator.serviceWorker)navigator.serviceWorker.register('sw.js');
+ const check=()=>fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.version!==VERSION)$('update').hidden=false}).catch(()=>{});
+ check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}
+
+const valid=s=>s&&Array.isArray(s.people)&&s.people.some(x=>x.id==='saya')&&s.people.every(x=>/^(saya|p\d+)$/.test(x.id)&&typeof x.name==='string'&&['saya','murid','teman'].includes(x.kind)&&x.pages&&Array.isArray(x.logs)&&x.logs.every(l=>Number.isInteger(l.id)&&JN[l.type]&&Number.isInteger(l.juz)&&Number.isInteger(l.from)&&Number.isInteger(l.to)&&/^\d{4}-\d\d-\d\d$/.test(l.date)&&typeof l.note==='string'));
+
+// ---------- interaksi ----------
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v,k}=b.dataset,p=person();
+ const ask=key=>{if(confirmId===key){confirmId=null;return true}confirmId=key;render();return false};
+ if(!['del','rm','all','gload','gsave'].includes(a))confirmId=null;
+ if(a==='nav'){view=v;juzOpen=null;scrollTo(0,0)}
+ else if(a==='quick'){form.type=v;view='catat'}
+ else if(a==='set')form[k]=v;
+ else if(a==='simpan'){p.logs.push({id:Date.now(),type:form.type,juz:form.juz,from:form.from,to:form.to,date:form.date||iso(new Date()),note:form.note.trim()});
+   if(form.mark)for(let n=form.from;n<=form.to;n++)p.pages[n]=form.mark;
+   save();form.note='';form.mark='';form.date='';view='home';scrollTo(0,0);toast('Setoran tersimpan')}
+ else if(a==='del'){if(!ask(+v))return;p.logs=p.logs.filter(x=>x.id!==+v);save()}
+ else if(a==='juz'){juzOpen=+v||null;scrollTo(0,0)}
+ else if(a==='page'){const c=p.pages[v];if(!c)p.pages[v]='lancar';else if(c==='lancar')p.pages[v]='salah';else delete p.pages[v];save()}
+ else if(a==='all'){if(!v&&!ask('clear'))return;confirmId=null;pagesOf(juzOpen).forEach(n=>v?p.pages[n]=v:delete p.pages[n]);save()}
+ else if(a==='add'){const n=$('nama').value.trim();if(!n)return toast('Isi nama dulu');db.people.push({id:'p'+Date.now(),name:n,kind:$('kind').value,logs:[],pages:{}});save();toast(n+' ditambahkan')}
+ else if(a==='open'){pid=v;view='home';scrollTo(0,0)}
+ else if(a==='back'){pid='saya';view='home';juzOpen=null}
+ else if(a==='rm'){if(!ask(v))return;db.people=db.people.filter(x=>x.id!==v);if(pid===v)pid='saya';save()}
+ else if(a==='pdf'||a==='xls'){const t=db.people.find(x=>x.id===v)||p;return a==='pdf'?pdf(t):xls(t)}
+ else if(a==='gsave')return gsave();
+ else if(a==='gload'){if(!ask('gload'))return;return gload()}
+ else if(a==='update')return location.reload();
+ else if(a==='backup')return give('cadangan-hafalan-'+iso(new Date())+'.json',new Blob([JSON.stringify(db)],{type:'application/json'}));
+ else if(a==='restore')return $('file').click();
+ render()});
+document.addEventListener('input',e=>{const{id,value}=e.target;if(id==='note')form.note=value;if(id==='date')form.date=value});
+document.addEventListener('change',e=>{const{id,value}=e.target;
+ if(id==='juz'){form.juz=+value;form.from=form.to=range(form.juz)[0];render()}
+ else if(id==='from'){form.from=+value;if(form.to<form.from)form.to=form.from;render()}
+ else if(id==='to'){form.to=+value;render()}
+ else if(id==='file'&&e.target.files[0]){e.target.files[0].text().then(t=>{const s=JSON.parse(t);
+   if(!valid(s))throw 0;db=s;pid='saya';save();render();toast('Data dipulihkan')}).catch(()=>toast('File cadangan tidak valid'))}});
+render();
+</script>
